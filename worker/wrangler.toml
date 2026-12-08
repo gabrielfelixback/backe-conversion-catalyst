@@ -30,7 +30,7 @@ binding = "LEADS_DB"
 database_name = "backe-leads"
 # Preencha com o ID retornado por `npx wrangler d1 create backe-leads` na conta Cloudflare da BACKE.
 # O deploy (.github/workflows/deploy-worker.yml) falha de propósito enquanto este marcador estiver aqui.
-database_id = "PREENCHER_COM_ID_DO_D1"
+database_id = "1b947ba3-b731-4d83-b84b-8693bd4eeabd"
 migrations_dir = "migrations"
 
 [[workflows]]
