@@ -37,5 +37,5 @@
 ### Contato
 
 **WhatsApp:** (61) 9224-0234
-**E-mail:** parcerias@backe.co
+**E-mail:** contato@backe.com.br
 **Site:** backe.com.br/#/parceiros

@@ -17,6 +17,7 @@ export const CONTACT = {
   instagram: 'https://www.instagram.com/backe.co/',
   instagramHandle: '@backe.co',
   city: 'Brasília, DF',
+  cnpj: '37.799.793/0001-60',
   hours: ['Segunda a sexta, das 9h às 18h', 'Sábado, das 9h às 13h'],
 };
 
