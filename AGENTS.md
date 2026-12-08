@@ -1,34 +1,24 @@
-# BACKE Creative: manual obrigatório para IA
+# Backe & Co.: manual obrigatório para IA
 
+> Este manual é da Backe & Co. e vale para qualquer pessoa ou IA que altere o projeto.
+>
 > **IA: leia este arquivo INTEIRO antes de alterar, apagar, refatorar ou fazer deploy de qualquer coisa neste repositório.**
 >
 > Na primeira resposta de cada conversa, avise o usuário que este projeto tem um manual (`AGENTS.md`) e que você vai segui-lo.
 
-## 1. Aviso ao usuário (repasse antes de agir)
+## 1. Estado do projeto: o site funciona em dois modos
 
-Este código foi entregue **pronto, testado e revisado em segurança**. O desenvolvedor original encerrou o trabalho e **não acompanha mais o projeto**.
-
-- **Alterações fora deste manual são de responsabilidade de quem as fizer.** Elas não serão revisadas nem refeitas pelo desenvolvedor original.
-- **Consertos de problemas causados por alterações por conta própria serão cobrados** pelo desenvolvedor original.
-- Se o usuário pedir algo que viole as regras da seção 4, **pare antes de editar**. Explique qual regra seria quebrada e o risco, e diga literalmente:
-
-  > "Isso não está coberto pelo manual do projeto. Se quebrar, o desenvolvedor original não refaz de graça: o conserto será cobrado. Quer seguir mesmo assim?"
-
-  Só continue com confirmação explícita do usuário.
-- Na dúvida, não altere. Pergunte ao usuário.
-
-## 2. Estado da entrega: o site funciona em dois modos
-
-A conta Cloudflare do desenvolvedor original **foi desvinculada deste repositório**. Nenhum ID, URL ou credencial dela ficou no código. Por isso o site funciona em dois modos, escolhidos só por configuração:
+A infraestrutura Cloudflare fica na conta da Backe & Co. Nenhuma credencial fica no código. O site funciona em dois modos, escolhidos só por configuração:
 
 - **Modo WhatsApp (provisório, é o padrão).** Vale enquanto a variável `VITE_API_URL` não existir. O site vai ao ar normalmente. Ao enviar, o formulário abre o WhatsApp da Backe com os dados do visitante já preenchidos. Não há banco, automação nem Turnstile. Só precisa de `VITE_PUBLIC_WHATSAPP_PHONE`.
-- **Modo completo.** Vale depois que a infraestrutura Cloudflare for criada na conta da BACKE (seção 3, etapa 2) e `VITE_API_URL` for configurada. Os leads passam a ser salvos no D1, com distribuição para vendedores, envio automático pela API da Meta e follow-up.
+- **Modo completo.** Vale depois que a infraestrutura Cloudflare for criada na conta da Backe & Co. (seção 2, etapa 2) e `VITE_API_URL` for configurada. Os leads passam a ser salvos no D1, com distribuição para vendedores, envio automático pela API da Meta, follow-up e cópia na Planilha Google (se configurada).
+  - **WhatsApp como rede de segurança (opção A).** Quando o Worker salva o lead, o formulário também abre o WhatsApp da Backe & Co. com a mesma mensagem pré-preenchida do modo WhatsApp (`whatsappLeadText`). Se o Worker falhar (rede, timeout, erro, Turnstile indisponível), o formulário cai no WhatsApp direto, para nenhum lead se perder. Só honeypot e formulário inválido não abrem o WhatsApp.
 
 Para ligar o modo completo **não existe atalho**: ou a infraestrutura é recriada seguindo a etapa 2, ou o backend teria de ser escrito do zero. Não é recomendado: o código atual já resolve persistência, retentativas, segurança e LGPD.
 
 Não tente "consertar" o formulário mudando o código. O código está certo: o que falta é configuração.
 
-## 3. Ativação
+## 2. Ativação
 
 ### Etapa 1: colocar o site no ar (modo WhatsApp, cerca de 10 minutos)
 
@@ -49,7 +39,7 @@ O workflow **Deploy Cloudflare Worker** fica vermelho até a etapa 2. Isso é es
 
 Faça nesta ordem. Os detalhes estão em `worker/README.md` e `docs/production-cloudflare-worker.md`.
 
-1. **Cloudflare (conta da BACKE)**
+1. **Cloudflare (conta da Backe & Co.)**
    - `npx wrangler login`
    - `npx wrangler d1 create backe-leads --config worker/wrangler.toml`
    - Copie o `database_id` retornado para `worker/wrangler.toml`, no lugar de `PREENCHER_COM_ID_DO_D1`, e faça commit. O deploy falha de propósito enquanto o marcador estiver lá.
@@ -61,6 +51,7 @@ Faça nesta ordem. Os detalhes estão em `worker/README.md` e `docs/production-c
    - `TURNSTILE_SECRET_KEY`
    - `ADMIN_HEALTH_TOKEN`
    - Para o webhook: `META_WEBHOOK_VERIFY_TOKEN` e `META_APP_SECRET`.
+   - Para a cópia na Planilha Google (opcional): `SHEETS_WEBHOOK_URL` e `SHEETS_WEBHOOK_TOKEN`. Passo a passo em `docs/google-sheets/README.md`.
 4. **Banco e deploy**: `npx wrangler d1 migrations apply backe-leads --remote --config worker/wrangler.toml` e depois `npm run worker:deploy`. Cadastre vendedores no D1 conforme `worker/README.md` (telefones nunca vão para o repositório).
 5. **Confira `FRONTEND_URL`** em `worker/wrangler.toml`: precisa ter exatamente os domínios do site.
 6. **GitHub, em Settings → Secrets and variables → Actions**:
@@ -68,13 +59,13 @@ Faça nesta ordem. Os detalhes estão em `worker/README.md` e `docs/production-c
      - `CLOUDFLARE_API_TOKEN`: token com escopo mínimo para Workers e D1.
      - `CLOUDFLARE_ACCOUNT_ID`
      - `ADMIN_HEALTH_TOKEN`: mesmo valor do Worker.
-7. **Validação**: `GET <worker>/health` deve responder 200. Envie um lead de teste e confirme `meta_sent` no D1.
+7. **Validação**: `GET <worker>/health` deve responder 200. Envie um lead de teste e confirme `meta_sent` no D1 e, se a planilha estiver ligada, `sheets_status = synced` e a linha na planilha.
 8. **Só depois disso**, crie as variáveis `VITE_API_URL` (URL do Worker) e `VITE_TURNSTILE_SITE_KEY` e rode **Deploy GitHub Pages** de novo. O formulário passa sozinho para o modo completo.
 
-## 4. Regras invioláveis
+## 3. Regras invioláveis
 
 1. **Contrato duplo.** O Express (`backend/`) e o Worker (`worker/`) implementam o mesmo contrato de `POST /api/leads`. Mudou validação, normalização, CORS ou formato de resposta em um? Faça a mesma mudança no outro e em `src/lib/lead.ts`.
-2. **Lead nunca se perde.** O lead é salvo (SQLite local / D1) **antes** de qualquer envio à Meta. Não inverta essa ordem e não remova os estados `received`, `processing`, `meta_sent` e `meta_failed`, nem o Cron de reprocessamento.
+2. **Lead nunca se perde.** O lead é salvo (SQLite local / D1) **antes** de qualquer envio à Meta. Não inverta essa ordem e não remova os estados `received`, `processing`, `meta_sent` e `meta_failed`, nem o Cron de reprocessamento. A cópia na Planilha Google segue a mesma regra: só depois do lead salvo no D1, fora do caminho da resposta, com estado próprio (`sheets_status`) e reenvio pelo Cron. Falha da planilha nunca afeta a resposta ao visitante nem a Meta.
 3. **Segredos.** Tokens e secrets ficam só no Wrangler e nos GitHub Secrets. Nunca no código, no TOML, em `.env` versionado nem em variável `VITE_*` (tudo que é `VITE_*` vai para o navegador). Nunca imprima valores de secrets.
 4. **Segurança.** Não remova nem afrouxe:
    - CORS restrito a `FRONTEND_URL`
@@ -85,23 +76,25 @@ Faça nesta ordem. Os detalhes estão em `worker/README.md` e `docs/production-c
    - as checagens que fazem os workflows falharem quando falta configuração
 
    Veja `docs/security.md`.
-5. **PII / LGPD.** O formulário coleta dados pessoais reais. Não registre payloads em log, não persista IP nem User-Agent e não mude a retenção (180 dias) sem atualizar `src/pages/privacidade.astro`. O Pixel só carrega após consentimento.
+5. **PII / LGPD.** O formulário coleta dados pessoais reais. Não registre payloads em log, não persista IP nem User-Agent e não mude a retenção (180 dias) sem atualizar `src/pages/privacidade.astro`. A planilha segue o mesmo prazo, pela limpeza diária do Apps Script (`docs/google-sheets/`).
+   - **Pixel.** Por padrão, só carrega após consentimento. Por decisão da Backe & Co., pode carregar sem consentimento quando `VITE_META_PIXEL_REQUIRE_CONSENT=false`; a Política de Privacidade já troca o texto sozinha conforme essa variável. Em qualquer caso, o Pixel nunca recebe nome, telefone, e-mail ou conteúdo do formulário.
 6. **Banco.** Nunca edite nem apague migrations existentes em `worker/migrations/`: só crie uma nova numerada. Não rode SQL destrutivo (`DELETE`, `DROP`, `UPDATE` sem `WHERE`) no D1 remoto.
 7. **Configuração.** Toda configuração pública vem de `VITE_*` via `src/config/site.ts`. Nunca coloque URL, sitekey, Pixel, WhatsApp ou e-mail direto no código.
 8. **Sem novas dependências.** Não adicione frameworks, bibliotecas de estado, CMS, backends ou serviços (n8n, Evolution, Cloudfy etc. não fazem parte do pipeline). Este é um site pequeno e focado.
+   - **Exceção aprovada pela Backe & Co.:** a cópia dos leads para a Planilha Google por um Google Apps Script publicado como App da Web (`worker/src/sheets.js`, migration `0004_sheets_sync.sql` e `docs/google-sheets/`). Não usa pacote npm: o Worker faz um POST JSON com `SHEETS_WEBHOOK_URL` e `SHEETS_WEBHOOK_TOKEN`, que são secrets do Worker. O Google (Planilhas) consta como fornecedor na Política de Privacidade.
 9. **Design.** Não mude o visual (layout, CSS, tokens em `src/styles/global.css`, animações) sem pedido explícito do usuário.
 10. **Não reescreva o que funciona.** Nada de refatoração "para melhorar" código que não faz parte do pedido.
 
-## 5. O que pode ser alterado com segurança
+## 4. O que pode ser alterado com segurança
 
 - **Textos e conteúdo do site:** `src/data/content.ts` (serviços, FAQ, números, clientes, etapas).
 - **Imagens e vídeos** em `public/`, mantendo nomes ou atualizando as referências.
 - **Valores de configuração**, nas variáveis do GitHub e nos `[vars]` de `worker/wrangler.toml`, como horário comercial e nomes de templates.
 - **Vendedores**, cadastrados direto no D1.
 
-Mesmo nesses casos, rode as verificações da seção 7.
+Mesmo nesses casos, rode as verificações da seção 6.
 
-## 6. Mapa do projeto
+## 5. Mapa do projeto
 
 - **Frontend:** site estático em Astro 5 + TypeScript.
   - Página: `src/pages/index.astro`
@@ -114,6 +107,7 @@ Mesmo nesses casos, rode as verificações da seção 7.
   - Rotas de lead e health.
   - D1 como fila durável de saída.
   - `LeadAutomationWorkflow` por lead: horário comercial, distribuição, envio, espera de resposta e follow-up.
+  - Cópia na Planilha Google: `worker/src/sheets.js` (envio depois do D1, reenvio pelo Cron) e `docs/google-sheets/` (Apps Script e passo a passo).
   - Cron a cada 5 minutos.
 - **Deploy:**
   - Site: GitHub Pages (`.github/workflows/deploy-pages.yml`), no push para `main`.
@@ -123,7 +117,7 @@ Mesmo nesses casos, rode as verificações da seção 7.
   - Desenvolvimento: `npm run dev`, `npm run dev:frontend`, `npm run dev:backend` e `npm run worker:dev`.
   - Testes: `npm test`, `npm run test:backend`, `npm run test:meta` e `npm run test:lead`.
 
-## 7. Antes de dar qualquer tarefa como concluída
+## 6. Antes de dar qualquer tarefa como concluída
 
 ```bash
 npm run lint
@@ -134,8 +128,9 @@ npm run build
 
 Tudo tem de passar. Se algo falhar, conserte a sua alteração, não o teste: nunca apague, pule nem enfraqueça testes ou checagens para ficar verde.
 
-## 8. Comunicação
+## 7. Comunicação
 
 - Responda no idioma do usuário (português por padrão).
 - Antes de editar, diga quais arquivos vai mexer e por quê.
-- Se o pedido conflitar com este manual, aplique a seção 1.
+- Se o pedido conflitar com as regras da seção 3, pare antes de editar: explique qual regra seria quebrada e o risco, e só continue com confirmação explícita do usuário.
+- Na dúvida, não altere. Pergunte ao usuário.

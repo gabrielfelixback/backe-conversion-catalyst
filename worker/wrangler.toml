@@ -4,7 +4,7 @@ compatibility_date = "2026-05-01"
 
 [vars]
 APP_ENV = "production"
-COMPANY_NAME = "BACKE.co"
+COMPANY_NAME = "Backe & Co."
 FRONTEND_URL = "https://backe.com.br,https://www.backe.com.br"
 META_GRAPH_API_VERSION = "v23.0"
 META_WHATSAPP_TEMPLATE_NAME = "backe_site_lead_welcome"
@@ -28,7 +28,7 @@ crons = ["*/5 * * * *"]
 [[d1_databases]]
 binding = "LEADS_DB"
 database_name = "backe-leads"
-# Preencha com o ID retornado por `npx wrangler d1 create backe-leads` na conta Cloudflare da BACKE.
+# Preencha com o ID retornado por `npx wrangler d1 create backe-leads` na conta Cloudflare da Backe & Co.
 # O deploy (.github/workflows/deploy-worker.yml) falha de propósito enquanto este marcador estiver aqui.
 database_id = "1b947ba3-b731-4d83-b84b-8693bd4eeabd"
 migrations_dir = "migrations"

@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 
-const COMPANY_NAME = process.env.COMPANY_NAME || 'BACKE.co';
+const COMPANY_NAME = process.env.COMPANY_NAME || 'Backe & Co.';
 const APP_ENV = process.env.APP_ENV || 'sandbox';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ALLOWED_SERVICE_INTERESTS = new Set([

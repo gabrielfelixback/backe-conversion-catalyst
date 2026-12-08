@@ -4,7 +4,7 @@ import {
   hasErrors,
   maskPhone,
   readUtm,
-  submitLead,
+  deliverLead,
   validateStep1,
   validateStep2,
   whatsappLeadText,
@@ -52,6 +52,7 @@ function init(form: HTMLFormElement) {
   let ts: TurnstileHandle | null = null;
   let sending = false;
   let started = false;
+  let askedToWait = false;
 
   /* ── leitura / escrita do estado ── */
   const read = (): LeadForm => {
@@ -263,6 +264,27 @@ function init(form: HTMLFormElement) {
       return;
     }
 
+    // A verificação carregou mas ainda não liberou o token: pede um instante, uma vez só.
+    // Na segunda tentativa segue mesmo assim e, se o Worker recusar, o lead vai pelo WhatsApp.
+    if (!token && ts && !askedToWait) {
+      askedToWait = true;
+      setAlert('Aguarde a verificação de segurança terminar e toque em enviar de novo.');
+      return;
+    }
+
+    // Abre a aba do WhatsApp já no clique (sem await antes), senão o navegador bloqueia o pop-up.
+    // O endereço só é definido depois da resposta do Worker: com sucesso ou com falha, ela vai para o WhatsApp.
+    const win = window.open('', '_blank');
+    if (win) {
+      win.opener = null;
+      try {
+        win.document.title = 'Abrindo o WhatsApp…';
+        win.document.body.textContent = 'Abrindo o WhatsApp da Backe…';
+      } catch {
+        /* sem acesso à aba nova: segue só com o redirecionamento */
+      }
+    }
+
     sending = true;
     submitBtn.classList.add('is-loading');
     submitBtn.disabled = true;
@@ -270,7 +292,7 @@ function init(form: HTMLFormElement) {
     submitBtn.querySelector('[data-submit-label]')!.textContent = 'Enviando…';
     setAlert(null);
 
-    const result = await submitLead(data, token, {
+    const outcome = await deliverLead(data, token, {
       origin: location.origin,
       pathname: location.pathname,
       title: document.title,
@@ -285,19 +307,57 @@ function init(form: HTMLFormElement) {
     backBtn.disabled = false;
     submitBtn.querySelector('[data-submit-label]')!.textContent = 'Enviar e garantir meu diagnóstico';
 
-    if (result.ok) {
-      trackLead();
+    if (outcome.kind === 'error') {
+      win?.close();
+      track('form_submit_error', { form: 'diagnostico' });
+      // o token do Turnstile é de uso único: renova para a próxima tentativa
+      token = '';
+      ts?.reset();
+      if (OFFICIAL_HOST) setAlert(outcome.message, outcome.retryable);
+      else setAlert(PREVIEW_MSG);
+      return;
+    }
+
+    if (outcome.kind === 'saved') trackLead();
+    else track('form_submit_error', { form: 'diagnostico', fallback: 'whatsapp' });
+
+    if (!outcome.whatsappUrl) {
+      win?.close();
       showSuccess(data);
       return;
     }
 
-    track('form_submit_error', { form: 'diagnostico' });
-    // o token do Turnstile é de uso único: renova para a próxima tentativa
-    token = '';
-    ts?.reset();
-    if (OFFICIAL_HOST) setAlert(result.message, result.retryable);
-    else setAlert(PREVIEW_MSG);
+    openWhatsapp(outcome.whatsappUrl, win);
+    track('form_whatsapp_handoff', { form: 'diagnostico', after: outcome.kind });
+    const eyebrow = success.querySelector('.eyebrow');
+    const p = success.querySelector('.success__p');
+    if (outcome.kind === 'saved') {
+      if (p)
+        p.textContent =
+          'Recebemos seus dados e abrimos o WhatsApp da Backe com a mensagem pronta. É só tocar em enviar para adiantar o atendimento.';
+    } else {
+      if (eyebrow) eyebrow.textContent = 'Quase lá';
+      if (p)
+        p.textContent =
+          'Abrimos o WhatsApp da Backe com os seus dados preenchidos. É só tocar em enviar para falar com um especialista.';
+    }
+    showSuccess(data);
   });
+
+  /** Leva a aba aberta no clique até o WhatsApp. Se o pop-up foi bloqueado, tenta de novo e, por último, usa esta aba. */
+  function openWhatsapp(url: string, win: Window | null) {
+    if (win && !win.closed) {
+      try {
+        win.location.replace(url);
+        return;
+      } catch {
+        /* segue para o plano B */
+      }
+    }
+    const again = window.open(url, '_blank');
+    if (again) again.opener = null;
+    else location.href = url;
+  }
 
   function showSuccess(data: LeadForm) {
     try {

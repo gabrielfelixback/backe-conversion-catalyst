@@ -39,7 +39,7 @@ const validPayload = normalizeLeadPayload({
 });
 
 assert.deepEqual(validateLeadPayload(validPayload), { ok: true });
-assert.equal(validPayload.company, 'BACKE.co');
+assert.equal(validPayload.company, 'Backe & Co.');
 assert.equal(validPayload.environment, 'sandbox');
 assert.equal(validPayload.source, 'website');
 assert.equal(validPayload.formId, 'website-contact-form');

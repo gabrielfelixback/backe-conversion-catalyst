@@ -17,7 +17,7 @@ const csp = "default-src 'self'; style-src 'unsafe-inline'; img-src 'self'; obje
   <meta http-equiv="Content-Security-Policy" content={csp} />
   <meta name="robots" content="index,follow" />
   <meta name="theme-color" content="#000000" />
-  <title>Política de Privacidade | BACKE.co</title>
+  <title>Política de Privacidade | Backe & Co.</title>
   <link rel="canonical" href={canonical} />
   <link rel="icon" href={asset('favicon.svg')} type="image/svg+xml" />
   <style is:inline>
@@ -39,10 +39,10 @@ const csp = "default-src 'self'; style-src 'unsafe-inline'; img-src 'self'; obje
   <main>
     <a class="back" href={asset('')}><img src={asset('favicon.svg')} alt="" width="32" height="32" /> Voltar ao site</a>
     <h1>Política de Privacidade</h1>
-    <small>Última atualização: 25 de novembro de 2026</small>
-    <p>A BACKE.co, inscrita no CNPJ {CONTACT.cnpj}, utiliza os dados enviados no formulário (nome, telefone, e-mail, empresa e informações comerciais) para responder ao contato, preparar um diagnóstico e manter o relacionamento comercial solicitado.</p>
+    <small>Última atualização: 8 de dezembro de 2026</small>
+    <p>A Backe & Co., inscrita no CNPJ {CONTACT.cnpj}, utiliza os dados enviados no formulário (nome, telefone, e-mail, empresa e informações comerciais) para responder ao contato, preparar um diagnóstico e manter o relacionamento comercial solicitado.</p>
     <h2>Como tratamos os dados</h2>
-    <p>Os dados são armazenados em infraestrutura Cloudflare com acesso restrito e usados pela API oficial do WhatsApp da Meta para avisar a equipe comercial e retornar o contato. Não vendemos dados pessoais.</p>
+    <p>Os dados são armazenados em infraestrutura Cloudflare com acesso restrito e usados pela API oficial do WhatsApp da Meta para avisar a equipe comercial e retornar o contato. Uma cópia de cada pedido é registrada em uma planilha do Google Planilhas, com acesso restrito à equipe comercial da Backe & Co. Ao enviar o formulário, abrimos também uma conversa no WhatsApp da Backe & Co. com os seus dados preenchidos; a mensagem só é enviada se você tocar em enviar. Não vendemos dados pessoais.</p>
     <h2>Cookies e medição de campanhas</h2>
     {META_PIXEL_ID && PIXEL_REQUIRES_CONSENT && (
       <>
@@ -59,7 +59,7 @@ const csp = "default-src 'self'; style-src 'unsafe-inline'; img-src 'self'; obje
     {!META_PIXEL_ID && <p>Não usamos cookies de marketing.</p>}
     <p>Também usamos o Cloudflare Web Analytics para métricas agregadas de audiência e desempenho. Esse recurso não utiliza cookies, armazenamento local ou identificação individual do visitante.</p>
     <h2>Retenção</h2>
-    <p>Leads sem andamento são eliminados após 180 dias. Registros necessários para uma relação contratual poderão ser mantidos durante os prazos legais aplicáveis.</p>
+    <p>Leads sem andamento são eliminados após 180 dias, inclusive as cópias na planilha. Registros necessários para uma relação contratual poderão ser mantidos durante os prazos legais aplicáveis.</p>
     <h2>Seus direitos</h2>
     {CONTACT_EMAIL ? (
       <p>Você pode solicitar confirmação, acesso, correção ou eliminação dos seus dados pelo e-mail <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Podemos solicitar informações para confirmar a identidade do requerente.</p>
@@ -67,7 +67,7 @@ const csp = "default-src 'self'; style-src 'unsafe-inline'; img-src 'self'; obje
       <p>Você pode solicitar confirmação, acesso, correção ou eliminação dos seus dados pelos canais de contato do site. Podemos solicitar informações para confirmar a identidade do requerente.</p>
     )}
     <h2>Segurança e fornecedores</h2>
-    <p>Aplicamos controles de acesso, validação antiabuso, minimização e exclusão programada. Cloudflare e Meta atuam como fornecedores de infraestrutura sujeitos às respectivas condições e medidas de segurança.</p>
+    <p>Aplicamos controles de acesso, validação antiabuso, minimização e exclusão programada. Cloudflare, Meta e Google (Planilhas) atuam como fornecedores de infraestrutura sujeitos às respectivas condições e medidas de segurança.</p>
     <p>Esta política poderá ser atualizada quando o fluxo ou os requisitos legais mudarem.</p>
   </main>
 </body>
