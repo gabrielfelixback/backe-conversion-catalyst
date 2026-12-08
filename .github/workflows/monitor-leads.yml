@@ -53,3 +53,8 @@ jobs:
             echo "::error title=Lead distribution requires attention::$unassigned lead(s) remain unassigned."
             exit 1
           }
+          sheets_exhausted=$(jq -r '.sheetsExhausted // 0' <<< "$response")
+          test "$sheets_exhausted" = "0" || {
+            echo "::error title=Google Sheets copy requires attention::$sheets_exhausted lead(s) exhausted retries to the spreadsheet (see docs/google-sheets/README.md)."
+            exit 1
+          }

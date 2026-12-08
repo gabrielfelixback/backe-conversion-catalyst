@@ -1,5 +1,5 @@
 /**
- * Módulo de leads da BACKE.co.
+ * Módulo de leads da Backe & Co.
  *
  * Mantém o contrato EXATO do site em produção com o worker
  * `backe-lead-proxy` (Cloudflare). Qualquer mudança no payload
@@ -279,7 +279,7 @@ export function whatsappLeadText(input: LeadForm): string {
     ['Interesse', f.interesse],
   ];
   return [
-    'Olá! Quero meu diagnóstico pelo site da BACKE.co.',
+    'Olá! Quero meu diagnóstico pelo site da Backe & Co.',
     '',
     ...fields.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`),
   ].join('\n');
@@ -287,4 +287,33 @@ export function whatsappLeadText(input: LeadForm): string {
 
 export function whatsappLink(text: string): string {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+}
+
+/**
+ * Resultado do envio no modo completo (opção A: o WhatsApp é sempre a rede de segurança).
+ * - `saved`: o Worker salvou o lead; o site também abre o WhatsApp com a mensagem pronta.
+ * - `fallback`: o Worker falhou (rede, timeout, erro, Turnstile indisponível); o lead segue pelo WhatsApp direto.
+ * - `error`: só para honeypot ou formulário inválido. Nada é enviado.
+ */
+export type DeliveryResult =
+  | { kind: 'saved'; whatsappUrl: string | null }
+  | { kind: 'fallback'; whatsappUrl: string; reason: string }
+  | { kind: 'error'; message: string; retryable: boolean };
+
+export async function deliverLead(
+  form: LeadForm,
+  turnstileToken: string,
+  ctx: PageContext,
+  opts: { fetchImpl?: typeof fetch; timeoutMs?: number; endpoint?: string } = {},
+): Promise<DeliveryResult> {
+  const f = trimForm(form);
+  if (f.website) return { kind: 'error', message: GENERIC_ERROR, retryable: false };
+  const errors = validateAll(f);
+  if (hasErrors(errors)) return { kind: 'error', message: Object.values(errors)[0]!, retryable: false };
+
+  const whatsappUrl = WHATSAPP_NUMBER ? whatsappLink(whatsappLeadText(f)) : null;
+  const result = await submitLead(f, turnstileToken, ctx, opts);
+  if (result.ok) return { kind: 'saved', whatsappUrl };
+  if (whatsappUrl) return { kind: 'fallback', whatsappUrl, reason: result.message };
+  return { kind: 'error', message: result.message, retryable: result.retryable };
 }

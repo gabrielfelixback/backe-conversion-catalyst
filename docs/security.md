@@ -13,7 +13,7 @@
 - Consultas D1/SQLite usam parâmetros vinculados.
 - Webhooks da Meta exigem HMAC SHA-256 e são deduplicados por hash do evento.
 - Rotas administrativas retornam 404 sem Bearer token válido e nunca expõem os leads.
-- Tokens da Meta, Turnstile e administração ficam em secrets, nunca em variáveis Vite ou no Git.
+- Tokens da Meta, Turnstile, administração e Planilha Google (`SHEETS_WEBHOOK_URL`, `SHEETS_WEBHOOK_TOKEN`) ficam em secrets, nunca em variáveis Vite ou no Git. O Apps Script guarda o token nas Propriedades do script e grava valores como texto puro (sem fórmulas).
 - Logs de bloqueio não contêm IP, telefone, e-mail ou conteúdo do formulário.
 - D1 remove leads após 180 dias; eventos de webhook são removidos após 30 dias.
 - O banco local usa diretório `0700` e arquivo `0600` em sistemas compatíveis.

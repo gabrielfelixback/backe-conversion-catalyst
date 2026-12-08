@@ -1,4 +1,4 @@
-# Plano de Aquisição de Clientes BACKE.co — 90 Dias
+# Plano de Aquisição de Clientes Backe & Co. — 90 Dias
 
 ## Diagnóstico Atual
 
@@ -26,7 +26,7 @@
 ## Canal 1: SEO Local + Conteúdo (Orgânico — Médio/Longo Prazo)
 
 ### Estratégia
-Posicionar BACKE.co como referência em marketing digital para negócios locais em Brasília/DF, expandindo para nacional.
+Posicionar Backe & Co. como referência em marketing digital para negócios locais em Brasília/DF, expandindo para nacional.
 
 ### Ações Concretas
 
@@ -127,7 +127,7 @@ Construir autoridade e gerar inbound qualificado via LinkedIn (B2B) e Instagram 
 ## Canal 3: Parcerias e Indicações (Referal — Alto ROI)
 
 ### Estratégia
-Criar rede de parceiros que indicam clientes BACKE.co em troca de comissão ou benefício mútuo.
+Criar rede de parceiros que indicam clientes Backe & Co. em troca de comissão ou benefício mútuo.
 
 ### Parceiros Alvo
 

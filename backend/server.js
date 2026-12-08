@@ -211,7 +211,7 @@ const persistLead = async (leadPayload, automationResponse) => {
 app.get('/health', (req, res) => {
   res.json({
     ok: true,
-    company: process.env.COMPANY_NAME || 'BACKE.co',
+    company: process.env.COMPANY_NAME || 'Backe & Co.',
     environment: process.env.APP_ENV || 'sandbox',
     message: 'Backend Backe online'
   });

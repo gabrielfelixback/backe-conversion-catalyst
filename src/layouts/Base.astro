@@ -28,7 +28,7 @@ interface Props {
   noindex?: boolean;
 }
 const {
-  title = 'Backe | Agência de marketing em Brasília: estratégia, tráfego, marca e audiovisual',
+  title = 'Backe & Co. | Agência de marketing em Brasília: estratégia, tráfego, marca e audiovisual',
   noindex = false,
   description = 'Agência de marketing em Brasília que une estratégia, tráfego pago, branding e produção audiovisual num plano só. Peça seu diagnóstico gratuito e descubra onde seu marketing está perdendo dinheiro.',
 } = Astro.props;
@@ -60,7 +60,7 @@ const ld = [
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
     '@id': `${site}/#localbusiness`,
-    name: 'BACKE.co',
+    name: 'Backe & Co.',
     description:
       'Agência de marketing estratégico e criativo. Estratégia & performance, tráfego pago, gestão de redes sociais, branding, criação de sites, design, audiovisual e captação com drone.',
     url: site,
@@ -93,21 +93,21 @@ const ld = [
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="author" content="BACKE.co" />
+    <meta name="author" content="Backe & Co." />
     <meta name="theme-color" content="#000000" />
     <link rel="canonical" href={canonical} />
     {(IS_PREVIEW || noindex) && <meta name="robots" content="noindex, nofollow" />}
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
-    <meta property="og:site_name" content="BACKE.co" />
+    <meta property="og:site_name" content="Backe & Co." />
     <meta property="og:url" content={canonical} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="BACKE.co: estratégia com criatividade" />
+    <meta property="og:image:alt" content="Backe & Co.: estratégia com criatividade" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />

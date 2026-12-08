@@ -1,8 +1,8 @@
-# BACKE Creative
+# Backe & Co.: site
 
-> **Usando IA (Claude, Cursor, Copilot, Codex etc.) neste projeto?** Peça para ela ler o [`AGENTS.md`](./AGENTS.md) antes de qualquer alteração. Esse é o manual obrigatório do projeto. Alterações fora dele não são suportadas pelo desenvolvedor original, e consertos depois delas serão cobrados.
+> **Usando IA (Claude, Cursor, Copilot, Codex etc.) neste projeto?** Peça para ela ler o [`AGENTS.md`](./AGENTS.md) antes de qualquer alteração. Esse é o manual obrigatório do projeto, mantido pela Backe & Co.
 >
-> **Colocar no ar:** siga a seção 3, etapa 1, do [`AGENTS.md`](./AGENTS.md). Basta fazer o merge, criar a variável `VITE_PUBLIC_WHATSAPP_PHONE`, ativar o Pages com o domínio e rodar o deploy. Sem Cloudflare configurada, o formulário entrega os pedidos direto no WhatsApp da Backe. A automação completa (Cloudflare + Meta) está na etapa 2.
+> **Colocar no ar:** siga a seção 2, etapa 1, do [`AGENTS.md`](./AGENTS.md). Basta fazer o merge, criar a variável `VITE_PUBLIC_WHATSAPP_PHONE`, ativar o Pages com o domínio e rodar o deploy. Sem Cloudflare configurada, o formulário entrega os pedidos direto no WhatsApp da Backe. A automação completa (Cloudflare + Meta) está na etapa 2.
 
 ## Stack
 
@@ -10,7 +10,8 @@
 - Express para desenvolvimento local.
 - Cloudflare Worker + D1 + Workflows + Cron Trigger em produção.
 - API oficial do WhatsApp Cloud da Meta para contato automático.
-- Meta Pixel carregado somente após consentimento para medir `PageView` e leads persistidos.
+- Meta Pixel para medir `PageView` e leads persistidos: após consentimento por padrão, ou para todos com `VITE_META_PIXEL_REQUIRE_CONSENT=false` (decisão da Backe & Co.).
+- Cópia dos leads numa Planilha Google via Google Apps Script (opcional, `docs/google-sheets/`).
 - GitHub Pages para hospedar o site.
 
 ## Desenvolvimento
@@ -40,7 +41,7 @@ Variáveis do build (GitHub → Settings → Secrets and variables → Actions �
 
 | Variável | Obrigatória | Para quê |
 |---|---|---|
-| `VITE_API_URL` | não | Endereço do Worker de leads (sem `/api/leads`). Vazia: o formulário abre o WhatsApp com os dados preenchidos. |
+| `VITE_API_URL` | não | Endereço do Worker de leads (sem `/api/leads`). Vazia: o formulário abre o WhatsApp com os dados preenchidos. Preenchida: salva no Worker e também abre o WhatsApp; se o Worker falhar, vai direto pelo WhatsApp. |
 | `VITE_TURNSTILE_SITE_KEY` | com `VITE_API_URL` | Sitekey pública do Turnstile. |
 | `VITE_PUBLIC_WHATSAPP_PHONE` | sim | WhatsApp da Backe, só dígitos com DDI (`5561…`). |
 | `VITE_PUBLIC_CONTACT_EMAIL` | não | E-mail exibido no rodapé e na Política de Privacidade (some do site se vazio). |
@@ -76,6 +77,8 @@ Segredos obrigatórios no Worker:
 
 - `META_WHATSAPP_ACCESS_TOKEN`
 - `META_WHATSAPP_PHONE_NUMBER_ID`
+
+Opcionais, para a cópia na Planilha Google: `SHEETS_WEBHOOK_URL` e `SHEETS_WEBHOOK_TOKEN` ([passo a passo](./docs/google-sheets/README.md)).
 
 O template e idioma são configurações públicas no `worker/wrangler.toml`. Tokens e PII nunca devem ser versionados ou expostos como `VITE_*`.
 

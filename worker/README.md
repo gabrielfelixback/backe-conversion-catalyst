@@ -50,6 +50,10 @@ Cadastre vendedores diretamente no D1, sem versionar telefone no repositório:
 npx wrangler d1 execute backe-leads --remote --config worker/wrangler.toml --command "INSERT INTO sellers (name, phone) VALUES ('Nome', '55DDDNUMERO')"
 ```
 
+## Planilha Google (opcional)
+
+Depois que o lead é salvo no D1, o Worker envia uma cópia para um Google Apps Script publicado como App da Web (`src/sheets.js`). O envio roda fora do caminho da resposta (`ctx.waitUntil`), e o Cron reenvia o que falhou (`sheets_status` `pending`/`failed`, até 20 tentativas com espera crescente). Falhas da planilha nunca mudam a resposta ao visitante nem o envio à Meta. Secrets: `SHEETS_WEBHOOK_URL` (precisa ser `https://script.google.com/...`) e `SHEETS_WEBHOOK_TOKEN`. Sem eles, nada é enviado e os leads ficam `pending` até a planilha ser ligada. Passo a passo e código do script em [`docs/google-sheets/`](../docs/google-sheets/README.md).
+
 O webhook registra mensagens recebidas sem salvar o conteúdo, atualiza `sent`, `delivered`, `read` e `failed`, marca o lead como respondido e cancela o follow-up pendente. Configure depois `META_WEBHOOK_VERIFY_TOKEN` e `META_APP_SECRET` como secrets.
 
 Teste local: `npm run worker:dev`. O D1 local usa as mesmas migrations. Teste o cron pelo endpoint de scheduled handler exposto pelo Wrangler.

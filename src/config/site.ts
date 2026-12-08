@@ -34,7 +34,7 @@ export const PIXEL_REQUIRES_CONSENT = text(env.VITE_META_PIXEL_REQUIRE_CONSENT |
 /** WhatsApp público da Backe, só dígitos com DDI (ex.: 5561999999999). */
 export const WHATSAPP_NUMBER = text(env.VITE_PUBLIC_WHATSAPP_PHONE).replace(/\D/g, '');
 export const WHATSAPP_MESSAGE =
-  text(env.VITE_PUBLIC_WHATSAPP_MESSAGE) || 'Olá! Vim pelo site da BACKE.co e gostaria de saber mais.';
+  text(env.VITE_PUBLIC_WHATSAPP_MESSAGE) || 'Olá! Vim pelo site da Backe & Co. e gostaria de saber mais.';
 export const CONTACT_EMAIL = text(env.VITE_PUBLIC_CONTACT_EMAIL);
 
 /** "+55 61 99999-9999" para exibição e "+5561999999999" para dados estruturados. */

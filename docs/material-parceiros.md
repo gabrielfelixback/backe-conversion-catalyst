@@ -1,4 +1,4 @@
-# Programa de Parcerias BACKE.co
+# Programa de Parcerias Backe & Co.
 
 ## Indique. Apresente. Ganhe comissão.
 
@@ -8,7 +8,7 @@
 
 1. **Cadastro rápido** — Preencha seus dados e informe como conhece empresas que precisam de marketing digital.
 
-2. **Indicação feita** — Apresente a BACKE.co para seu cliente. Nós cuidamos do diagnóstico gratuito e da proposta comercial.
+2. **Indicação feita** — Apresente a Backe & Co. para seu cliente. Nós cuidamos do diagnóstico gratuito e da proposta comercial.
 
 3. **Comissão garantida** — Se o cliente fechar conosco, você recebe **15% do valor do primeiro mês de contrato**. Sem burocracia.
 
@@ -25,7 +25,7 @@
 
 ---
 
-### Por que indicar a BACKE.co?
+### Por que indicar a Backe & Co.?
 
 - **Nós fazemos o trabalho pesado** — diagnóstico, proposta, criação de campanhas, relatórios.
 - **Seu cliente ganha** — marketing digital profissional sem precisar contratar agência.

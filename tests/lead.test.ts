@@ -5,6 +5,7 @@ import {
   maskPhone,
   readUtm,
   submitLead,
+  deliverLead,
   validateStep1,
   validateStep2,
   whatsappLeadText,
@@ -127,7 +128,7 @@ describe('modo WhatsApp direto (sem Worker)', () => {
   it('mensagem leva os dados preenchidos, sem campos vazios', () => {
     expect(whatsappLeadText(filled)).toBe(
       [
-        'Olá! Quero meu diagnóstico pelo site da BACKE.co.',
+        'Olá! Quero meu diagnóstico pelo site da Backe & Co.',
         '',
         'Nome: Maria Souza',
         'WhatsApp: (61) 99224-0234',
@@ -224,5 +225,88 @@ describe('envio', () => {
     const r = await submitLead(filled, 'tok', ctx, { fetchImpl: f as unknown as typeof fetch, timeoutMs: 20 });
     expect(r).toMatchObject({ ok: false, retryable: true });
     expect((r as { message: string }).message).toMatch(/demorou/);
+  });
+});
+
+describe('opção A: Worker + WhatsApp como rede de segurança', () => {
+  const ctx: PageContext = {
+    origin: 'https://backe.com.br',
+    pathname: '/',
+    title: 't',
+    userAgent: UA,
+    utm: { source: null, medium: null, campaign: null, term: null, content: null },
+    now: NOW,
+  };
+  // VITE_PUBLIC_WHATSAPP_PHONE (vitest.config.ts) + a mesma mensagem do modo WhatsApp
+  const expectedUrl = `https://wa.me/5561900000000?text=${encodeURIComponent(whatsappLeadText(filled))}`;
+  const asFetch = (f: unknown) => f as typeof fetch;
+
+  it('Worker salvou: também abre o WhatsApp com a mensagem pré-preenchida', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 202 }));
+    const r = await deliverLead(filled, 'tok', ctx, { fetchImpl: asFetch(f) });
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(r).toEqual({ kind: 'saved', whatsappUrl: expectedUrl });
+  });
+
+  it('mensagem do WhatsApp é a mesma do modo WhatsApp direto', async () => {
+    const f = async () => new Response(JSON.stringify({ ok: true }), { status: 202 });
+    const r = await deliverLead(filled, 'tok', ctx, { fetchImpl: asFetch(f) });
+    const text = new URL((r as { whatsappUrl: string }).whatsappUrl).searchParams.get('text');
+    expect(text).toBe(whatsappLeadText(filled));
+  });
+
+  const failures: Array<[string, () => Promise<Response>]> = [
+    ['erro 500', async () => new Response('oops', { status: 500 })],
+    ['ok:false', async () => new Response(JSON.stringify({ ok: false, message: 'x' }), { status: 400 })],
+    ['rate limit 429', async () => new Response(JSON.stringify({ ok: false }), { status: 429 })],
+    [
+      'falha de rede',
+      async () => {
+        throw new TypeError('Failed to fetch');
+      },
+    ],
+  ];
+  for (const [name, impl] of failures) {
+    it(`Worker falhou (${name}): cai no WhatsApp direto`, async () => {
+      const r = await deliverLead(filled, 'tok', ctx, { fetchImpl: asFetch(impl) });
+      expect(r).toMatchObject({ kind: 'fallback', whatsappUrl: expectedUrl });
+    });
+  }
+
+  it('timeout do Worker: cai no WhatsApp direto', async () => {
+    const f = (_u: string, init: RequestInit) =>
+      new Promise<Response>((_, rej) =>
+        init.signal!.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))),
+      );
+    const r = await deliverLead(filled, 'tok', ctx, { fetchImpl: asFetch(f), timeoutMs: 20 });
+    expect(r).toMatchObject({ kind: 'fallback', whatsappUrl: expectedUrl });
+  });
+
+  it('sem token do Turnstile: não chama o Worker e vai pelo WhatsApp', async () => {
+    const f = vi.fn();
+    const r = await deliverLead(filled, '', ctx, { fetchImpl: asFetch(f) });
+    expect(f).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ kind: 'fallback', whatsappUrl: expectedUrl });
+  });
+
+  it('sem VITE_API_URL: vai pelo WhatsApp', async () => {
+    const f = vi.fn();
+    const r = await deliverLead(filled, 'tok', ctx, { fetchImpl: asFetch(f), endpoint: '' });
+    expect(f).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ kind: 'fallback', whatsappUrl: expectedUrl });
+  });
+
+  it('honeypot preenchido: não envia nem abre o WhatsApp', async () => {
+    const f = vi.fn();
+    const r = await deliverLead({ ...filled, website: 'spam' }, 'tok', ctx, { fetchImpl: asFetch(f) });
+    expect(f).not.toHaveBeenCalled();
+    expect(r).toEqual({ kind: 'error', message: GENERIC_ERROR, retryable: false });
+  });
+
+  it('formulário inválido: não envia nem abre o WhatsApp', async () => {
+    const f = vi.fn();
+    const r = await deliverLead({ ...filled, email: 'x' }, 'tok', ctx, { fetchImpl: asFetch(f) });
+    expect(f).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ kind: 'error', message: 'Informe um e-mail válido.' });
   });
 });

@@ -56,7 +56,7 @@ jobs:
             exit 1
           fi
           if [[ -z "$VITE_API_URL" ]]; then
-            echo "::warning title=Lead Worker not configured::The form will hand leads off to WhatsApp until VITE_API_URL is set (see AGENTS.md, section 3)."
+            echo "::warning title=Lead Worker not configured::The form will hand leads off to WhatsApp until VITE_API_URL is set (see AGENTS.md, section 2)."
           elif [[ -z "$VITE_TURNSTILE_SITE_KEY" ]]; then
             echo "::error title=Site configuration missing::VITE_API_URL is set, so VITE_TURNSTILE_SITE_KEY is required too."
             exit 1

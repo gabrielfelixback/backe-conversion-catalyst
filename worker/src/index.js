@@ -1,4 +1,5 @@
 import { WorkflowEntrypoint } from "cloudflare:workers";
+import { retryPendingSheets, sheetsHealth, syncLeadToSheets } from "./sheets.js";
 
 const DEFAULT_ERROR_MESSAGE =
   "Nao conseguimos enviar sua solicitacao agora. Tente novamente ou fale conosco pelo WhatsApp.";
@@ -291,7 +292,7 @@ const normalizeLeadPayload = (payload = {}, env, context = {}) => {
   const lead = payload.lead || {};
 
   return {
-    company: limitedString(env.COMPANY_NAME || "BACKE.co", 120),
+    company: limitedString(env.COMPANY_NAME || "Backe & Co.", 120),
     environment: limitedString(env.APP_ENV || "production", 40),
     source: "website",
     formId: limitedString(context.formId || "website-contact-form", 120),
@@ -634,7 +635,7 @@ const handleOptions = (request, env, requestId) => {
   });
 };
 
-const handleLeadPost = async (request, env, cors, requestId) => {
+const handleLeadPost = async (request, env, cors, requestId, ctx) => {
   if (isProductionEnvironment(env) && !request.headers.get("Origin")) {
     return jsonResponse({ ok: false, message: "Origem nao autorizada." }, { status: 403, cors, requestId });
   }
@@ -746,6 +747,12 @@ const handleLeadPost = async (request, env, cors, requestId) => {
   } catch (error) {
     log("error", "lead_persistence_failed", { requestId, message: error.message });
     return jsonResponse({ ok: false, message: DEFAULT_ERROR_MESSAGE }, { status: 503, cors, requestId });
+  }
+
+  // Cópia para a Planilha Google: só depois do lead salvo no D1 e fora do caminho da resposta.
+  // syncLeadToSheets nunca lança; se falhar, o cron reenvia. Não interfere na Meta nem no visitante.
+  if (storedLead?.id && typeof ctx?.waitUntil === "function") {
+    ctx.waitUntil(syncLeadToSheets(env, storedLead.id));
   }
 
   if (storedLead.status === "meta_sent") {
@@ -869,7 +876,7 @@ const handleMetaWebhook = async (request, env, cors, requestId) => {
   return jsonResponse({ ok: true }, { cors, requestId });
 };
 
-const handleRequest = async (request, env) => {
+const handleRequest = async (request, env, ctx) => {
   const requestId = crypto.randomUUID();
 
   if (request.method === "OPTIONS") {
@@ -896,7 +903,7 @@ const handleRequest = async (request, env) => {
     return jsonResponse(
       {
         ok: true,
-        company: env.COMPANY_NAME || "BACKE.co",
+        company: env.COMPANY_NAME || "Backe & Co.",
         environment: env.APP_ENV || "production",
         message: "Worker Backe online",
       },
@@ -941,6 +948,7 @@ const handleRequest = async (request, env) => {
       unassignedLeads: Number(unassigned?.count || 0),
       activeSellers: Number(activeSellers?.count || 0),
       recentReports: reports.results || [],
+      ...(await sheetsHealth(env)),
     }, { cors, requestId });
   }
 
@@ -969,7 +977,7 @@ const handleRequest = async (request, env) => {
   }
 
   if (url.pathname === "/api/leads" && request.method === "POST") {
-    return handleLeadPost(request, env, cors, requestId);
+    return handleLeadPost(request, env, cors, requestId, ctx);
   }
 
   return jsonResponse({ ok: false, message: "Rota nao encontrada." }, { status: 404, cors, requestId });
@@ -1118,6 +1126,7 @@ export default {
       startPendingWorkflows(env),
       retryPendingLeads(env),
       generateAutomationReports(env),
+      retryPendingSheets(env),
       env.LEADS_DB?.batch([
         env.LEADS_DB.prepare("DELETE FROM rate_limits WHERE expires_at < datetime('now')"),
         env.LEADS_DB.prepare("DELETE FROM webhook_events WHERE received_at < datetime('now', '-30 days')"),
