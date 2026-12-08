@@ -5,6 +5,7 @@
  */
 import { CONTACT_EMAIL, META_PIXEL_ID, PIXEL_REQUIRES_CONSENT } from '../config/site';
 import { asset, absolute } from '../lib/url';
+import { CONTACT } from '../data/content';
 const canonical = absolute('privacidade.html');
 const csp = "default-src 'self'; style-src 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
 ---
@@ -39,7 +40,7 @@ const csp = "default-src 'self'; style-src 'unsafe-inline'; img-src 'self'; obje
     <a class="back" href={asset('')}><img src={asset('favicon.svg')} alt="" width="32" height="32" /> Voltar ao site</a>
     <h1>Política de Privacidade</h1>
     <small>Última atualização: 25 de novembro de 2026</small>
-    <p>A BACKE.co utiliza os dados enviados no formulário (nome, telefone, e-mail, empresa e informações comerciais) para responder ao contato, preparar um diagnóstico e manter o relacionamento comercial solicitado.</p>
+    <p>A BACKE.co, inscrita no CNPJ {CONTACT.cnpj}, utiliza os dados enviados no formulário (nome, telefone, e-mail, empresa e informações comerciais) para responder ao contato, preparar um diagnóstico e manter o relacionamento comercial solicitado.</p>
     <h2>Como tratamos os dados</h2>
     <p>Os dados são armazenados em infraestrutura Cloudflare com acesso restrito e usados pela API oficial do WhatsApp da Meta para avisar a equipe comercial e retornar o contato. Não vendemos dados pessoais.</p>
     <h2>Cookies e medição de campanhas</h2>

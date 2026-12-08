@@ -5,6 +5,7 @@ import { SYMBOL_PATH } from '../lib/logo-paths';
 import { asset, absolute, IS_PREVIEW } from '../lib/url';
 import { API_ORIGIN, CLOUDFLARE_WEB_ANALYTICS_TOKEN, CONTACT_EMAIL, WHATSAPP_E164 } from '../config/site';
 import Consent from '../components/Consent.astro';
+import { CONTACT } from '../data/content';
 import fontDisplay from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2?url';
 import fontSerif from '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url';
 
@@ -65,6 +66,7 @@ const ld = [
     url: site,
     ...(WHATSAPP_E164 && { telephone: WHATSAPP_E164 }),
     ...(CONTACT_EMAIL && { email: CONTACT_EMAIL }),
+    taxID: CONTACT.cnpj,
     image: ogImage,
     logo: absolute('backe-symbol.svg'),
     priceRange: '$$',
