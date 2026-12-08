@@ -1,0 +1,55 @@
+name: Monitor lead pipeline
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    env:
+      LEAD_API_URL: ${{ vars.VITE_API_URL }}
+    steps:
+      - name: Check monitor configuration
+        id: config
+        shell: bash
+        run: |
+          # Sem VITE_API_URL o Worker ainda não foi ativado neste repositório: nada a monitorar.
+          if [[ -z "$LEAD_API_URL" ]]; then
+            echo "::warning title=Lead monitor skipped::Set the VITE_API_URL repository variable after the Worker is deployed."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check public Worker health
+        if: steps.config.outputs.enabled == 'true'
+        run: curl --fail --silent --show-error "${LEAD_API_URL%/}/health" > /dev/null
+
+      - name: Check exhausted lead retries
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          ADMIN_HEALTH_TOKEN: ${{ secrets.ADMIN_HEALTH_TOKEN }}
+        run: |
+          test -n "$ADMIN_HEALTH_TOKEN" || {
+            echo "::error title=Lead monitor misconfigured::Set the ADMIN_HEALTH_TOKEN repository secret (same value as the Worker secret)."
+            exit 1
+          }
+          response=$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $ADMIN_HEALTH_TOKEN" \
+            "${LEAD_API_URL%/}/api/admin/health")
+          exhausted=$(jq -r '.exhaustedRetries' <<< "$response")
+          unassigned=$(jq -r '.unassignedLeads' <<< "$response")
+          sellers=$(jq -r '.activeSellers' <<< "$response")
+          test "$exhausted" = "0" || {
+            echo "::error title=Lead pipeline requires attention::$exhausted lead automation(s) exhausted durable retries."
+            exit 1
+          }
+          test "$sellers" = "0" || test "$unassigned" = "0" || {
+            echo "::error title=Lead distribution requires attention::$unassigned lead(s) remain unassigned."
+            exit 1
+          }

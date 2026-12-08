@@ -1,16 +1,13 @@
-import { defineConfig } from "vitest/config";
-import react from "@vitejs/plugin-react-swc";
-import path from "path";
+import { defineConfig } from 'vitest/config';
 
+// Valores de teste para a configuração pública (src/config/site.ts). Nada sai para a internet: os testes usam fetch simulado.
 export default defineConfig({
-  plugins: [react()],
   test: {
-    environment: "jsdom",
-    globals: true,
-    setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.{test,spec}.{ts,tsx}"],
-  },
-  resolve: {
-    alias: { "@": path.resolve(__dirname, "./src") },
+    include: ['tests/**/*.test.ts'],
+    env: {
+      VITE_API_URL: 'https://leads.test.invalid',
+      VITE_TURNSTILE_SITE_KEY: 'test-sitekey',
+      VITE_PUBLIC_WHATSAPP_PHONE: '5561900000000',
+    },
   },
 });

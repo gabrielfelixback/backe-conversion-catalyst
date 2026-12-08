@@ -1,0 +1,42 @@
+name = "backe-lead-proxy"
+main = "src/index.js"
+compatibility_date = "2026-05-01"
+
+[vars]
+APP_ENV = "production"
+COMPANY_NAME = "BACKE.co"
+FRONTEND_URL = "https://backe.com.br,https://www.backe.com.br"
+META_GRAPH_API_VERSION = "v23.0"
+META_WHATSAPP_TEMPLATE_NAME = "backe_site_lead_welcome"
+META_WHATSAPP_TEMPLATE_LANGUAGE = "pt_BR"
+META_WHATSAPP_FOLLOWUP_TEMPLATE_NAME = "backe_site_lead_followup"
+META_REQUEST_TIMEOUT_MS = "10000"
+META_RETRY_ATTEMPTS = "3"
+META_RETRY_BASE_DELAY_MS = "500"
+RATE_LIMIT_WINDOW_MS = "60000"
+RATE_LIMIT_MAX = "20"
+LEAD_IDEMPOTENCY_WINDOW_MS = "300000"
+LEAD_RETENTION_DAYS = "180"
+FOLLOWUP_DELAY_HOURS = "24"
+BUSINESS_TIMEZONE = "America/Sao_Paulo"
+BUSINESS_START_HOUR = "9"
+BUSINESS_END_HOUR = "18"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[d1_databases]]
+binding = "LEADS_DB"
+database_name = "backe-leads"
+# Preencha com o ID retornado por `npx wrangler d1 create backe-leads` na conta Cloudflare da BACKE.
+# O deploy (.github/workflows/deploy-worker.yml) falha de propósito enquanto este marcador estiver aqui.
+database_id = "PREENCHER_COM_ID_DO_D1"
+migrations_dir = "migrations"
+
+[[workflows]]
+name = "backe-lead-automation"
+binding = "LEAD_AUTOMATION"
+class_name = "LeadAutomationWorkflow"
+
+[observability]
+enabled = true
