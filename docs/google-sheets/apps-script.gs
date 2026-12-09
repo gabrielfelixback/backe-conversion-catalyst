@@ -58,9 +58,9 @@ function doPost(e) {
       const row = FIELDS.map(function (key) {
         return clean_(lead[key]);
       });
-      const target = sheet.getRange(sheet.getLastRow() + 1, 1, 1, row.length);
-      target.setNumberFormat('@'); // texto puro: WhatsApp não vira número nem notação científica
-      target.setValues([row]);
+      // Sem setNumberFormat: em aba formatada como Tabela ele falha. O texto puro vem de clean_().
+      sheet.getRange(sheet.getLastRow() + 1, 1, 1, row.length).setValues([row]);
+      SpreadsheetApp.flush(); // erro de gravação cai no catch e volta como JSON, não como página de erro
       avisarNovoLead_(lead); // nunca lança erro: falha do e-mail não afeta a gravação nem o Worker
       return json_({ ok: true });
     } finally {
@@ -132,9 +132,9 @@ function avisarNovoLead_(lead) {
     if (!to) return;
 
     const url = SpreadsheetApp.getActiveSpreadsheet().getUrl();
-    const interesse = clean_(lead.interesse).slice(0, 120) || 'não informado';
-    const quando = clean_(lead.dataHora).slice(0, 30);
-    const id = clean_(lead.id).slice(0, 20);
+    const interesse = texto_(lead.interesse).slice(0, 120) || 'não informado';
+    const quando = texto_(lead.dataHora).slice(0, 30);
+    const id = texto_(lead.id).slice(0, 20);
 
     MailApp.sendEmail({
       to: to,
@@ -189,10 +189,19 @@ function findLeadRow_(sheet, id) {
   return null;
 }
 
-/** Texto limpo e sem fórmulas: um valor que começa com = + - @ vira texto (evita injeção de fórmula). */
+/** Texto simples, limitado a 500 caracteres. */
+function texto_(value) {
+  return String(value === null || value === undefined ? '' : value).slice(0, 500);
+}
+
+/**
+ * Valor para a célula, sempre como texto puro: o apóstrofo inicial faz a planilha guardar como texto.
+ * - Começa com = + - @: evita injeção de fórmula.
+ * - Só números, datas e telefones: WhatsApp não vira número nem notação científica, data não muda de formato.
+ */
 function clean_(value) {
-  const text = String(value === null || value === undefined ? '' : value).slice(0, 500);
-  return /^[=+\-@\t\r]/.test(text) ? "'" + text : text;
+  const text = texto_(value);
+  return /^[=+\-@\t\r]/.test(text) || /^[\d\s()\/.:,]+$/.test(text) ? "'" + text : text;
 }
 
 /** "dd/mm/aaaa hh:mm:ss" (horário de Brasília) → Date. */

@@ -100,7 +100,8 @@ A partir daí, o próximo lead já entra na planilha. Os leads salvos antes tamb
 | Sintoma | Causa provável |
 |---|---|
 | `sheets_error` com `unauthorized` | O token do Worker e o das Propriedades do script não são iguais. |
-| `sheets_error` com "resposta não-JSON" | A implantação não está com **Quem pode acessar: Qualquer pessoa**, ou a URL não é a `/exec`. |
+| `sheets_error` com "resposta não-JSON" | A implantação não está com **Quem pode acessar: Qualquer pessoa**, ou a URL não é a `/exec`, ou a implantação ainda está numa versão antiga do script (veja a última linha). |
+| `sheets_error` com `server_error` | O script deu erro ao gravar. Veja em **Apps Script → Execuções**. Formatar a aba **Leads** como Tabela é suportado; não renomeie a aba nem mude a ordem das colunas. |
 | Nada acontece e `sheetsConfigured` é `false` | Falta um dos dois secrets, ou a URL não começa com `https://script.google.com/`. |
 | Mudou o código do script e nada mudou | Em **Implantar → Gerenciar implantações**, edite a implantação e escolha **Nova versão**. A URL continua a mesma. |
 
