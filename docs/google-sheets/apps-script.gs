@@ -13,6 +13,8 @@
 const SHEET_NAME = 'Leads';
 const TOKEN_PROPERTY = 'SHEETS_WEBHOOK_TOKEN';
 const RETENTION_DAYS = 180; // mesmo prazo da Política de Privacidade e do banco (LEAD_RETENTION_DAYS)
+// E-mails que recebem o aviso de lead novo, separados por vírgula (Propriedades do script). Vazio = sem aviso.
+const NOTIFY_PROPERTY = 'NOTIFY_EMAILS';
 
 // Mesma ordem de SHEETS_FIELDS em worker/src/sheets.js (um teste automático confere).
 const FIELDS = ['dataHora', 'nome', 'whatsapp', 'email', 'empresa', 'segmento', 'faturamento', 'interesse', 'origem', 'pagina', 'status', 'id'];
@@ -59,6 +61,7 @@ function doPost(e) {
       const target = sheet.getRange(sheet.getLastRow() + 1, 1, 1, row.length);
       target.setNumberFormat('@'); // texto puro: WhatsApp não vira número nem notação científica
       target.setValues([row]);
+      avisarNovoLead_(lead); // nunca lança erro: falha do e-mail não afeta a gravação nem o Worker
       return json_({ ok: true });
     } finally {
       lock.releaseLock();
@@ -101,7 +104,64 @@ function instalarLimpezaDiaria() {
   ScriptApp.newTrigger('limparLeadsAntigos').timeBased().everyDays(1).atHour(3).create();
 }
 
+/**
+ * Envia um e-mail de teste para os endereços de NOTIFY_EMAILS.
+ * Rode uma vez pelo editor: também pede a autorização de envio de e-mail.
+ */
+function testarAvisoEmail() {
+  avisarNovoLead_({ id: '0', interesse: 'Teste do aviso por e-mail', dataHora: '' });
+}
+
 /* ── auxiliares ── */
+
+/**
+ * Aviso de lead novo por e-mail. De propósito, sem nome, telefone, e-mail ou empresa:
+ * dado pessoal fica só na planilha e no banco, com o prazo de 180 dias (LGPD).
+ */
+function avisarNovoLead_(lead) {
+  try {
+    const to = String(PropertiesService.getScriptProperties().getProperty(NOTIFY_PROPERTY) || '')
+      .split(',')
+      .map(function (s) {
+        return s.trim();
+      })
+      .filter(function (s) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+      })
+      .join(',');
+    if (!to) return;
+
+    const url = SpreadsheetApp.getActiveSpreadsheet().getUrl();
+    const interesse = clean_(lead.interesse).slice(0, 120) || 'não informado';
+    const quando = clean_(lead.dataHora).slice(0, 30);
+    const id = clean_(lead.id).slice(0, 20);
+
+    MailApp.sendEmail({
+      to: to,
+      subject: 'Novo lead no site #' + id + ' · ' + interesse,
+      name: 'Site Backe & Co.',
+      body:
+        'Chegou um lead novo pelo site.\n\n' +
+        'Lead: #' + id + '\n' +
+        'Interesse: ' + interesse + '\n' +
+        (quando ? 'Recebido em: ' + quando + ' (Brasília)\n' : '') +
+        '\nVeja os dados na planilha: ' + url,
+      htmlBody:
+        '<p>Chegou um lead novo pelo site.</p>' +
+        '<p><b>Lead:</b> #' + escapeHtml_(id) + '<br><b>Interesse:</b> ' + escapeHtml_(interesse) +
+        (quando ? '<br><b>Recebido em:</b> ' + escapeHtml_(quando) + ' (Brasília)' : '') + '</p>' +
+        '<p><a href="' + url + '">Abrir a planilha de leads</a></p>',
+    });
+  } catch (err) {
+    console.error('backe_notify_error', err && err.message); // sem dados do lead no log
+  }
+}
+
+function escapeHtml_(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
 
 function getSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();

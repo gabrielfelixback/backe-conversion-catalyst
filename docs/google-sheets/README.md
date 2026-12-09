@@ -56,6 +56,16 @@ Colunas, nesta ordem:
 
 Basta uma vez. A limpeza roda todo dia, por volta das 3h.
 
+### 4b. Aviso por e-mail de lead novo (opcional)
+
+Cada lead novo gravado na planilha dispara um e-mail curto: "Novo lead no site #ID", o **interesse** e um link para a planilha. **Sem nome, telefone, e-mail ou empresa**, de propósito: o dado pessoal fica só na planilha e no banco, com o prazo de 180 dias. Reenvios do mesmo lead não geram e-mail de novo. Se o envio falhar, a linha é gravada do mesmo jeito.
+
+1. Em **Configurações do projeto → Propriedades do script**, adicione `NOTIFY_EMAILS` com os e-mails, separados por vírgula (ex.: `a@exemplo.com,b@exemplo.com`). Sem essa propriedade, não sai e-mail.
+2. No editor, escolha a função `testarAvisoEmail` e clique em **Executar**. O Google pede para autorizar o envio de e-mail; autorize. Deve chegar um e-mail de teste (lead #0).
+3. Em **Implantar → Gerenciar implantações**, edite (lápis) a implantação, escolha **Nova versão** e clique em **Implantar**. A URL continua a mesma.
+
+O envio usa a cota do Gmail da conta dona do script (100 destinatários por dia em conta gratuita), mais que suficiente para o volume do site.
+
 ### 5. Colocar os dois secrets no Worker
 
 Pelo terminal, na pasta do projeto:
