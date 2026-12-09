@@ -18,6 +18,8 @@ export const CONTACT = {
   instagramHandle: '@backe.co',
   city: 'Brasília, DF',
   cnpj: '37.799.793/0001-60',
+  /** Razão social na Receita. Aparece só na Política de Privacidade e no JSON-LD (verificação da empresa na Meta). */
+  razaoSocial: '37.799.793 GABRIEL AUGUSTO ROSA FELIX',
   hours: ['Segunda a sexta, das 9h às 18h', 'Sábado, das 9h às 13h'],
 };
 

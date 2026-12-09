@@ -66,6 +66,7 @@ const ld = [
     url: site,
     ...(WHATSAPP_E164 && { telephone: WHATSAPP_E164 }),
     ...(CONTACT_EMAIL && { email: CONTACT_EMAIL }),
+    legalName: CONTACT.razaoSocial,
     taxID: CONTACT.cnpj,
     image: ogImage,
     logo: absolute('backe-symbol.svg'),
