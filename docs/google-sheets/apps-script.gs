@@ -174,14 +174,19 @@ function getSheet_() {
   return sheet;
 }
 
+/**
+ * Número da linha do lead com esse ID, ou null.
+ * Lê a coluna em vez de usar TextFinder: o TextFinder falha quando a aba foi formatada como Tabela.
+ */
 function findLeadRow_(sheet, id) {
   const last = sheet.getLastRow();
   if (last < 2) return null;
-  return sheet
-    .getRange(2, ID_COLUMN, last - 1, 1)
-    .createTextFinder(String(id))
-    .matchEntireCell(true)
-    .findNext();
+  const alvo = String(id);
+  const ids = sheet.getRange(2, ID_COLUMN, last - 1, 1).getDisplayValues();
+  for (let i = 0; i < ids.length; i += 1) {
+    if (String(ids[i][0]).trim() === alvo) return i + 2;
+  }
+  return null;
 }
 
 /** Texto limpo e sem fórmulas: um valor que começa com = + - @ vira texto (evita injeção de fórmula). */
