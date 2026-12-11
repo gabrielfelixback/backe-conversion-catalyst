@@ -44,7 +44,7 @@ Faça nesta ordem. Os detalhes estão em `worker/README.md` e `docs/production-c
    - `npx wrangler d1 create backe-leads --config worker/wrangler.toml`
    - Copie o `database_id` retornado para `worker/wrangler.toml`, no lugar de `PREENCHER_COM_ID_DO_D1`, e faça commit. O deploy falha de propósito enquanto o marcador estiver lá.
    - Crie um widget **Turnstile** para os domínios do site. A sitekey é pública e o secret vai para o Worker.
-2. **Meta (WhatsApp Cloud API)**: confirme o número e aprove os templates `backe_site_lead_welcome` (`{{1}}` nome, `{{2}}` serviço) e `backe_site_lead_followup`.
+2. **Meta (WhatsApp Cloud API)**: confirme o número e aprove os templates `backe_site_lead_welcome` (`{{1}}` nome, `{{2}}` serviço), `backe_site_lead_followup` e `backe_site_lead_alerta_equipe` (aviso à equipe: `{{1}}` nome, `{{2}}` WhatsApp, `{{3}}` empresa, `{{4}}` interesse).
 3. **Secrets do Worker**, sempre via `npx wrangler secret put <NOME> --config worker/wrangler.toml`, nunca no código:
    - `META_WHATSAPP_ACCESS_TOKEN`
    - `META_WHATSAPP_PHONE_NUMBER_ID`

@@ -1,5 +1,13 @@
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import { retryPendingSheets, sheetsHealth, syncLeadToSheets } from "./sheets.js";
+import {
+  buildSellerAlertRequest,
+  isLeadMessagingEnabled,
+  isSellerAlertEnabled,
+  loadAssignedSeller,
+  recordSellerAlert,
+  recordSellerAlertFailure,
+} from "./seller-alert.js";
 
 const DEFAULT_ERROR_MESSAGE =
   "Nao conseguimos enviar sua solicitacao agora. Tente novamente ou fale conosco pelo WhatsApp.";
@@ -487,7 +495,7 @@ const getMetaUrl = (env) => {
 const isMetaConfigured = (env) => Boolean(
   env.META_WHATSAPP_ACCESS_TOKEN &&
   env.META_WHATSAPP_PHONE_NUMBER_ID &&
-  env.META_WHATSAPP_TEMPLATE_NAME
+  (isLeadMessagingEnabled(env) || isSellerAlertEnabled(env))
 );
 
 const buildMetaTemplateRequest = (leadPayload, env, templateName = env.META_WHATSAPP_TEMPLATE_NAME) => {
@@ -514,6 +522,16 @@ const sendLeadToMeta = async (leadPayload, env, templateName = env.META_WHATSAPP
     method: "POST",
     headers: { Authorization: `Bearer ${env.META_WHATSAPP_ACCESS_TOKEN}` },
     body: JSON.stringify(buildMetaTemplateRequest(leadPayload, env, templateName)),
+  });
+  return { ok: true, messageId: data?.messages?.[0]?.id || null };
+};
+
+const sendSellerAlertToMeta = async (leadPayload, sellerPhone, env) => {
+  if (!env.META_WHATSAPP_ACCESS_TOKEN) throw new Error("Meta WhatsApp is not configured.");
+  const data = await requestJson(`${getMetaUrl(env)}/messages`, env, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.META_WHATSAPP_ACCESS_TOKEN}` },
+    body: JSON.stringify(buildSellerAlertRequest(leadPayload, sellerPhone, env)),
   });
   return { ok: true, messageId: data?.messages?.[0]?.id || null };
 };
@@ -579,7 +597,7 @@ const startPendingWorkflows = async (env) => {
 };
 
 const retryPendingLeads = async (env) => {
-  if (!env.LEADS_DB || !isMetaConfigured(env) || env.LEAD_AUTOMATION) return;
+  if (!env.LEADS_DB || !isMetaConfigured(env) || !isLeadMessagingEnabled(env) || env.LEAD_AUTOMATION) return;
   const { results = [] } = await env.LEADS_DB.prepare(
     "SELECT id, payload_json FROM leads WHERE (status IN ('received', 'meta_failed') OR (status = 'processing' AND lease_until < datetime('now'))) AND attempts < 12 AND next_attempt_at <= datetime('now') ORDER BY created_at LIMIT 25"
   ).all();
@@ -600,9 +618,9 @@ const generateAutomationReports = (env) => env.LEADS_DB.batch([
     `INSERT OR REPLACE INTO automation_reports
      SELECT 'daily', date('now'),
        (SELECT COUNT(*) FROM leads WHERE date(created_at) = date('now')),
-       (SELECT COUNT(*) FROM lead_messages WHERE direction = 'outbound' AND date(created_at) = date('now')),
-       (SELECT COUNT(*) FROM lead_messages WHERE status IN ('delivered', 'read') AND date(updated_at) = date('now')),
-       (SELECT COUNT(*) FROM lead_messages WHERE status = 'failed' AND date(updated_at) = date('now')),
+       (SELECT COUNT(*) FROM lead_messages WHERE direction = 'outbound' AND message_type != 'seller_alert' AND date(created_at) = date('now')),
+       (SELECT COUNT(*) FROM lead_messages WHERE message_type != 'seller_alert' AND status IN ('delivered', 'read') AND date(updated_at) = date('now')),
+       (SELECT COUNT(*) FROM lead_messages WHERE message_type != 'seller_alert' AND status = 'failed' AND date(updated_at) = date('now')),
        (SELECT COUNT(*) FROM leads WHERE contact_status = 'replied' AND date(last_inbound_at) = date('now')),
        datetime('now')`
   ),
@@ -610,9 +628,9 @@ const generateAutomationReports = (env) => env.LEADS_DB.batch([
     `INSERT OR REPLACE INTO automation_reports
      SELECT 'weekly', strftime('%Y-W%W', 'now'),
        (SELECT COUNT(*) FROM leads WHERE created_at >= datetime('now', '-7 days')),
-       (SELECT COUNT(*) FROM lead_messages WHERE direction = 'outbound' AND created_at >= datetime('now', '-7 days')),
-       (SELECT COUNT(*) FROM lead_messages WHERE status IN ('delivered', 'read') AND updated_at >= datetime('now', '-7 days')),
-       (SELECT COUNT(*) FROM lead_messages WHERE status = 'failed' AND updated_at >= datetime('now', '-7 days')),
+       (SELECT COUNT(*) FROM lead_messages WHERE direction = 'outbound' AND message_type != 'seller_alert' AND created_at >= datetime('now', '-7 days')),
+       (SELECT COUNT(*) FROM lead_messages WHERE message_type != 'seller_alert' AND status IN ('delivered', 'read') AND updated_at >= datetime('now', '-7 days')),
+       (SELECT COUNT(*) FROM lead_messages WHERE message_type != 'seller_alert' AND status = 'failed' AND updated_at >= datetime('now', '-7 days')),
        (SELECT COUNT(*) FROM leads WHERE contact_status = 'replied' AND last_inbound_at >= datetime('now', '-7 days')),
        datetime('now')`
   ),
@@ -1044,10 +1062,35 @@ export class LeadAutomationWorkflow extends WorkflowEntrypoint {
       return { leadId, status: "received", reason: "meta_not_configured" };
     }
 
+    await step.do("assign seller", async () => assignSeller(this.env, leadId));
+
+    /* Aviso à equipe: sai na hora, sem esperar o horário comercial, e nunca bloqueia o resto. */
+    if (isSellerAlertEnabled(this.env)) {
+      try {
+        await step.do(
+          "notify seller on whatsapp",
+          { retries: { limit: 3, delay: "30 seconds", backoff: "exponential" }, timeout: "2 minutes" },
+          async () => {
+            const seller = await loadAssignedSeller(this.env.LEADS_DB, leadId);
+            if (!seller) return { skipped: "no_seller_phone" };
+            const response = await sendSellerAlertToMeta(lead.payload, seller.phone, this.env);
+            await recordSellerAlert(this.env.LEADS_DB, leadId, this.env.META_WHATSAPP_SELLER_TEMPLATE_NAME, response.messageId);
+            return { sent: true };
+          }
+        );
+      } catch (error) {
+        log("error", "seller_alert_failed", { leadId, message: error.message, status: error.status });
+        await step.do("record seller alert failure", async () =>
+          recordSellerAlertFailure(this.env.LEADS_DB, leadId, this.env.META_WHATSAPP_SELLER_TEMPLATE_NAME, error));
+      }
+    }
+
+    if (!isLeadMessagingEnabled(this.env)) {
+      return { leadId, status: "received", reason: "lead_messages_disabled" };
+    }
+
     const initialDelay = millisecondsUntilBusinessHours(this.env);
     if (initialDelay > 0) await step.sleep("wait for initial business hours", `${Math.max(1, Math.ceil(initialDelay / 60_000))} minutes`);
-
-    await step.do("assign seller", async () => assignSeller(this.env, leadId));
 
     let initialMessage;
     try {
