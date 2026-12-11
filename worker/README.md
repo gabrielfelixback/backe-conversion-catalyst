@@ -44,6 +44,10 @@ O cron também remove buckets antigos de rate limit e leads com mais de 180 dias
 
 `LeadAutomationWorkflow` cria uma instância por lead quando a Meta estiver configurada. Ele aguarda horário comercial, distribui para um vendedor ativo, envia o template inicial com retentativas, espera uma resposta por 24 horas e, se necessário, envia o template de follow-up aprovado. Sem secrets da Meta, nenhum workflow é iniciado e os leads permanecem em `received`.
 
+Quando há um vendedor ativo com telefone, o workflow manda na hora, sem esperar o horário comercial, o template `META_WHATSAPP_SELLER_TEMPLATE_NAME` (`backe_site_lead_alerta_equipe`) para o WhatsApp dele, com `{{1}}` nome, `{{2}}` WhatsApp, `{{3}}` empresa e `{{4}}` interesse do lead. Falha nesse aviso fica registrada em `lead_messages` (`message_type = 'seller_alert'`) e não impede o resto da automação. Leads com mais de 24 horas não geram aviso.
+
+Enquanto `META_WHATSAPP_SEND_TO_LEADS = "false"` (em `wrangler.toml`), só o aviso à equipe é enviado: o lead fica em `received` e não recebe boas-vindas nem follow-up. Troque para `"true"` quando o número definitivo estiver ligado à API.
+
 Cadastre vendedores diretamente no D1, sem versionar telefone no repositório:
 
 ```bash

@@ -10,6 +10,10 @@ META_GRAPH_API_VERSION = "v23.0"
 META_WHATSAPP_TEMPLATE_NAME = "backe_site_lead_welcome"
 META_WHATSAPP_TEMPLATE_LANGUAGE = "pt_BR"
 META_WHATSAPP_FOLLOWUP_TEMPLATE_NAME = "backe_site_lead_followup"
+# Aviso de lead novo no WhatsApp da equipe (telefones na tabela sellers do D1).
+META_WHATSAPP_SELLER_TEMPLATE_NAME = "backe_site_lead_alerta_equipe"
+# Boas-vindas e follow-up ao lead. Fica "false" até o número definitivo estar ligado à API.
+META_WHATSAPP_SEND_TO_LEADS = "false"
 META_REQUEST_TIMEOUT_MS = "10000"
 META_RETRY_ATTEMPTS = "3"
 META_RETRY_BASE_DELAY_MS = "500"
